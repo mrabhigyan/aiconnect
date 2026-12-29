@@ -507,11 +507,13 @@ const OLD_ADDRESS = String.raw`(?:[^\s()\]>"'\x60*]*(?:\([^\s()\]>"'\x60*]*\)|[^
 // above keep their numbers. A run of text holds an escape whole.
 const OLD_ESCAPE = String.raw`\\([!-/:-@[-\x60{-~])`;
 const OLD_PLAIN = String.raw`(?:\\.|[^*\\\n])`;
-const OLD_STRONG = String.raw`\*\*((?!\*\*)(?:${OLD_PLAIN}|\*(?:\\.|[^*\s\\])${OLD_PLAIN}*(?<!\s)\*`
-  + String.raw`|(?<=\s)\*(?=\s))*)\*\*`;
+const OLD_POSTFIX = String.raw`(?<=[^\s\p{P}\p{S}])\*(?=(?!\*)[\s\p{P}\p{S}])`;
+const OLD_AFTER_WORD_PUNCT = String.raw`(?<=[^\s\p{P}\p{S}]\*)(?!\*\*)[\p{P}\p{S}]`;
+const OLD_STRONG = String.raw`\*\*((?!\*\*)(?:${OLD_PLAIN}|\*(?!${OLD_AFTER_WORD_PUNCT})(?:\\.|[^*\s\\])${OLD_PLAIN}*`
+  + String.raw`(?<!\s)\*|(?<=\s)\*(?=\s)|${OLD_POSTFIX})*)\*\*`;
 const OLD_STRONG_PAIR = String.raw`\*\*${OLD_PLAIN}+\*\*`;
-const OLD_EM = String.raw`\*((?=\\.|[^*\s\\]|${OLD_STRONG_PAIR})(?:${OLD_PLAIN}|${OLD_STRONG_PAIR}|(?<=\s)\*(?=\s))*`
-  + String.raw`(?<!\s))\*(?!\*${OLD_PLAIN}+\*\*)`;
+const OLD_EM = String.raw`\*((?!${OLD_AFTER_WORD_PUNCT})(?=\\.|[^*\s\\]|${OLD_STRONG_PAIR})`
+  + String.raw`(?:${OLD_PLAIN}|${OLD_STRONG_PAIR}|(?<=\s)\*(?=\s))*(?<!\s))\*(?!\*${OLD_PLAIN}+\*\*)`;
 const OLD_INLINE = new RegExp([
   OLD_STRONG,
   String.raw`\x60([^\x60\n]+)\x60`,
@@ -521,13 +523,13 @@ const OLD_INLINE = new RegExp([
   String.raw`\b((?:https?:\/\/|www\.)${OLD_ADDRESS})`,
   OLD_EM,
   OLD_ESCAPE,
-].join('|'), 'gi');
+].join('|'), 'giu');
 const OLD_WORDS = new RegExp([
   OLD_STRONG,
   String.raw`\x60([^\x60\n]+)\x60`,
   OLD_EM,
   OLD_ESCAPE,
-].join('|'), 'g');
+].join('|'), 'gu');
 
 function oldWordRun([, strong, code, em, escaped]: RegExpExecArray): InlineRun {
   if (escaped !== undefined) {

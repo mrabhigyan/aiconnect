@@ -65,21 +65,25 @@ const linkTail = (destination: string) => String.raw`\]\(\s*${destination}${LINK
 //
 // Bold words may hold italic ones and italic words bold ones, as in `**I'd pick *Piranesi* tonight**`, so each
 // reads past whole pairs of the other's marks, and past an asterisk with a space on both sides, as in `2 * 3`. An
-// italic's closing asterisk follows no space, as in CommonMark, and is not the first of bold words' marks. A run
-// of text holds no asterisk, so a line that closes none of its marks is still read once from each. A run of text
-// holds a backslash escape whole, so an escaped asterisk neither opens nor closes bold or italic words.
+// asterisk after a letter or a digit and before punctuation, as in `3*, 4*` or `10 EUR*.`, is a star rating or a
+// footnote mark and opens no italics, as in CommonMark, and bold words read past such a mark too. An italic's
+// closing asterisk follows no space, as in CommonMark, and is not the first of bold words' marks. A run of text
+// holds no asterisk, so a line that closes none of its marks is still read once from each. A run of text holds a
+// backslash escape whole, so an escaped asterisk neither opens nor closes bold or italic words.
 const PLAIN = String.raw`(?:\\.|[^*\\\n])`;
 const SPACED_ASTERISK = String.raw`(?<=\s)\*(?=\s)`;
-const EM_PAIR = String.raw`\*(?:\\.|[^*\s\\])${PLAIN}*(?<!\s)\*`;
+const POSTFIX_ASTERISK = String.raw`(?<=[^\s\p{P}\p{S}])\*(?=(?!\*)[\s\p{P}\p{S}])`;
+const AFTER_WORD_PUNCT = String.raw`(?<=[^\s\p{P}\p{S}]\*)(?!\*\*)[\p{P}\p{S}]`;
+const EM_PAIR = String.raw`\*(?!${AFTER_WORD_PUNCT})(?:\\.|[^*\s\\])${PLAIN}*(?<!\s)\*`;
 const STRONG_PAIR = String.raw`\*\*${PLAIN}+\*\*`;
-const STRONG_WORDS = String.raw`(?!\*\*)${PLAIN}*(?:(?:${EM_PAIR}|${SPACED_ASTERISK})${PLAIN}*)*`;
-const EM_WORDS = String.raw`(?=\\.|[^*\s\\]|${STRONG_PAIR})${PLAIN}*`
+const STRONG_WORDS = String.raw`(?!\*\*)${PLAIN}*(?:(?:${EM_PAIR}|${SPACED_ASTERISK}|${POSTFIX_ASTERISK})${PLAIN}*)*`;
+const EM_WORDS = String.raw`(?!${AFTER_WORD_PUNCT})(?=\\.|[^*\s\\]|${STRONG_PAIR})${PLAIN}*`
   + String.raw`(?:(?:${STRONG_PAIR}|${SPACED_ASTERISK})${PLAIN}*)*(?<!\s)`;
-const STRONG = new RegExp(String.raw`\*\*(${STRONG_WORDS})\*\*`, 'y');
+const STRONG = new RegExp(String.raw`\*\*(${STRONG_WORDS})\*\*`, 'uy');
 const IMAGE_TAIL = new RegExp(linkTail(IMAGE_SOURCE), 'y');
 const LINK_TAIL = new RegExp(linkTail(`(?:${ANGLED_HREF}|${BARE_HREF})`), 'y');
 const ADDRESS = new RegExp(String.raw`\b((?:https?:\/\/|www\.)${BARE_ADDRESS})`, 'iy');
-const EM = new RegExp(String.raw`\*(${EM_WORDS})\*(?!\*${PLAIN}+\*\*)`, 'y');
+const EM = new RegExp(String.raw`\*(${EM_WORDS})\*(?!\*${PLAIN}+\*\*)`, 'uy');
 const LABEL_END = /[\]\n]/g;
 const BACKTICK = 0x60;
 // The characters a mark starts on, by their code: the reading looks each character of a line up here, which a

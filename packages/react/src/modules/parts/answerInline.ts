@@ -65,15 +65,18 @@ const linkTail = (destination: string) => String.raw`\]\(\s*${destination}${LINK
 //
 // Bold words may hold italic ones and italic words bold ones, as in `**I'd pick *Piranesi* tonight**`, so each
 // reads past whole pairs of the other's marks, and past an asterisk with a space on both sides, as in `2 * 3`. An
-// asterisk after a letter or a digit and before punctuation, as in `3*, 4*` or `10 EUR*.`, is a star rating or a
-// footnote mark and opens no italics, as in CommonMark, and bold words read past such a mark too. An italic's
-// closing asterisk follows no space, as in CommonMark, and is not the first of bold words' marks. A run of text
-// holds no asterisk, so a line that closes none of its marks is still read once from each. A run of text holds a
+// asterisk after a letter, a digit, a currency sign or `%` and before non-opening punctuation or a symbol, as in
+// `3*, 4*`, `10 €*, 15 €*.` or `10%*, 20%*.`, is a star rating or a footnote mark and opens no italics, while an
+// opening quote or bracket such as `请看*《海底两万里》*` still opens italics; bold words read past such a mark too.
+// An italic's closing asterisk follows no space, as in CommonMark, and is not the first of bold words' marks. A run of
+// text holds no asterisk, so a line that closes none of its marks is still read once from each. A run of text holds a
 // backslash escape whole, so an escaped asterisk neither opens nor closes bold or italic words.
 const PLAIN = String.raw`(?:\\.|[^*\\\n])`;
 const SPACED_ASTERISK = String.raw`(?<=\s)\*(?=\s)`;
-const POSTFIX_ASTERISK = String.raw`(?<=[^\s\p{P}\p{S}])\*(?=(?!\*)[\s\p{P}\p{S}])`;
-const AFTER_WORD_PUNCT = String.raw`(?<=[^\s\p{P}\p{S}]\*)(?!\*\*)[\p{P}\p{S}]`;
+const FOOTNOTE_BEFORE = String.raw`(?:[^\s\p{P}\p{S}]|[\p{Sc}%])`;
+const FOOTNOTE_AFTER = String.raw`(?![*\p{Ps}\p{Pi}])[\p{P}\p{S}]`;
+const POSTFIX_ASTERISK = String.raw`(?<=${FOOTNOTE_BEFORE})\*(?=\s|${FOOTNOTE_AFTER})`;
+const AFTER_WORD_PUNCT = String.raw`(?<=${FOOTNOTE_BEFORE}\*)${FOOTNOTE_AFTER}`;
 const EM_PAIR = String.raw`\*(?!${AFTER_WORD_PUNCT})(?:\\.|[^*\s\\])${PLAIN}*(?<!\s)\*`;
 const STRONG_PAIR = String.raw`\*\*${PLAIN}+\*\*`;
 const STRONG_WORDS = String.raw`(?!\*\*)${PLAIN}*(?:(?:${EM_PAIR}|${SPACED_ASTERISK}|${POSTFIX_ASTERISK})${PLAIN}*)*`;

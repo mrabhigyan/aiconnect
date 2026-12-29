@@ -507,8 +507,10 @@ const OLD_ADDRESS = String.raw`(?:[^\s()\]>"'\x60*]*(?:\([^\s()\]>"'\x60*]*\)|[^
 // above keep their numbers. A run of text holds an escape whole.
 const OLD_ESCAPE = String.raw`\\([!-/:-@[-\x60{-~])`;
 const OLD_PLAIN = String.raw`(?:\\.|[^*\\\n])`;
-const OLD_POSTFIX = String.raw`(?<=[^\s\p{P}\p{S}])\*(?=(?!\*)[\s\p{P}\p{S}])`;
-const OLD_AFTER_WORD_PUNCT = String.raw`(?<=[^\s\p{P}\p{S}]\*)(?!\*\*)[\p{P}\p{S}]`;
+const OLD_FOOTNOTE_BEFORE = String.raw`(?:[^\s\p{P}\p{S}]|[\p{Sc}%])`;
+const OLD_FOOTNOTE_AFTER = String.raw`(?![*\p{Ps}\p{Pi}])[\p{P}\p{S}]`;
+const OLD_POSTFIX = String.raw`(?<=${OLD_FOOTNOTE_BEFORE})\*(?=\s|${OLD_FOOTNOTE_AFTER})`;
+const OLD_AFTER_WORD_PUNCT = String.raw`(?<=${OLD_FOOTNOTE_BEFORE}\*)${OLD_FOOTNOTE_AFTER}`;
 const OLD_STRONG = String.raw`\*\*((?!\*\*)(?:${OLD_PLAIN}|\*(?!${OLD_AFTER_WORD_PUNCT})(?:\\.|[^*\s\\])${OLD_PLAIN}*`
   + String.raw`(?<!\s)\*|(?<=\s)\*(?=\s)|${OLD_POSTFIX})*)\*\*`;
 const OLD_STRONG_PAIR = String.raw`\*\*${OLD_PLAIN}+\*\*`;

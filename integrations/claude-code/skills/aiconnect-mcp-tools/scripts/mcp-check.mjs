@@ -9,6 +9,7 @@
 // valid arguments. The exit code is 0 when every rule holds and every call answers as expected.
 
 import { readFile } from 'node:fs/promises';
+import { heldAddresses } from './heldAddresses.mjs';
 import { longNumbers } from './longNumbers.mjs';
 import { createMcpClient } from './mcpClient.mjs';
 
@@ -93,12 +94,16 @@ async function runCall(client, call) {
   const outcome = outcomeOf(answer);
   const expected = call.expect ?? (outcome === 'failure' ? 'results' : outcome);
   const long = longNumbers(answer.text);
-  const ok = outcome === expected && answer.text.length <= MAX_RESULT_BYTES && !long.length;
+  const held = heldAddresses(answer.text);
+  const ok = outcome === expected && answer.text.length <= MAX_RESULT_BYTES && !long.length && !held.length;
   const preview = (answer.text || JSON.stringify(answer.error)).replace(/\s+/g, ' ').slice(0, 160);
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${call.tool} ${JSON.stringify(call.args ?? {})}  ${outcome}, `
     + `${answer.text.length} bytes, ${Date.now() - started} ms\n      ${preview}`);
   if (long.length) {
     console.log(`      ${call.tool} returns ${long.join(', ')}, too long for JavaScript to hold exactly: use shorter ids`);
+  }
+  for (const { field, write } of held) {
+    console.log(`      ${call.tool} returns ${JSON.stringify(field)}, which the chat holds back: write ${write}`);
   }
   return ok;
 }
